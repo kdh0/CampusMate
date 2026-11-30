@@ -10,7 +10,7 @@
 | 과제 | 있음 (언제 할지) | 있음 (제출일) |
 | 시험 | 없음 (시험 날에 나옴) | 시험 날 |
 
-시험공부는 '할 일'로 등록한다. 아직 못 끝낸 과제는 마감일 목록에도 나온다.
+시험공부는 '할 일'로 등록한다. 할 날과 마감일이 다른 과제는 달력의 두 날짜에 표시되며, 완료하면 두 날짜에서 같은 완료 상태가 보인다.
 
 - **1단계 콘솔 버전**: `campusmate.console.ConsoleApp`
 - **2단계 Swing 버전**: `campusmate.swing.MainFrame`
@@ -34,7 +34,8 @@ src/campusmate
     ├── MainFrame      메인 창 (main), 오늘 진행률, 시작 알림, 추가/수정 입력 창
     ├── TaskPanel      '할 일 목록' 탭: 검색 + 표 + 추가/수정/삭제
     ├── CalendarPanel  '달력' 탭
-    └── StatsPanel     '통계' 탭: 과목별 진행률 바 + 최근 7일 차트
+    ├── StatsPanel     '통계' 탭: 과목별 진행률 바 + 최근 7일 차트
+    └── CoursePanel    '과목 관리' 탭: 과목 추가·이름 수정·삭제
 ```
 
 화면(ConsoleApp, Swing 패널)은 입력과 출력만 맡고, 실제 처리는 모두 `TaskManager`가 한다.
@@ -55,7 +56,7 @@ src/campusmate
 | 6. 과목 관리 | 추가 / 이름 수정(항목도 함께) / 삭제(경고 후 그 과목 항목도 함께) |
 | 0. 저장 후 종료 | |
 
-날짜 입력: `11/20`처럼 월/일만 쓴다 (올해 날짜). 질문마다 Enter를 누르면 괄호 안의 기본값이 들어간다.
+날짜는 `2026-12-04` 또는 `12/4`로 입력한다. 월/일만 입력하면 현재 연도를 쓴다. 콘솔에서 Enter를 누르면 괄호 안의 기본값이 들어간다.
 
 다른 날 항목은 4. 목록 보기나 5. 검색으로 번호를 확인한 뒤 1·3번 메뉴에서 그 번호를 입력한다.
 
@@ -82,22 +83,32 @@ src/campusmate
 | 기타 리스너 | 표 더블클릭 수정(`MouseListener`), 창 닫을 때 저장(`WindowListener`) |
 | 달력 뷰 | `CalendarPanel` — 모두 완료(연두), 못 한 일 있음(연빨강), 오늘(파란 테두리), 마감일(★) |
 | 진행률 표시바 | 상단 오늘 진행률, 통계 탭의 전체·과목별 `JProgressBar` |
-| 마감 일정 알림 | 시작 시 끝나지 않은 과제·시험의 D-day를 `JOptionPane`으로 알림 |
+| 마감 일정 알림 | 시작 시와 상단 '마감 알림' 버튼에서 '7일 이내'와 '전체 (과목별)' 미완료 과제·시험을 `JOptionPane`으로 표시 |
 | 통계 차트 | 최근 7일 완료율 막대 차트를 `Graphics`로 직접 그림 |
 | 팀 특화 기능 | 지난 할 일을 오늘로 옮기기, 과제·시험 D-day |
 | 자동 저장 | 데이터가 바뀔 때마다 저장(`dataChanged()`), 창을 닫을 때 저장 |
 
+## Swing 사용 방법
+
+1. 등록된 과목이 없으면 시작할 때 과목 등록을 안내한다. **과목 관리 → 과목 추가**에서도 등록할 수 있고, 할 일 추가 창에 새 과목을 직접 입력해도 된다.
+2. **할 일 목록 → 추가**에서 내용과 종류를 고른다. 과제는 할 날과 마감일을 따로 입력할 수 있다. 마감일을 비우면 할 날이 마감일이 된다.
+3. 표에서 **오늘 일정**을 고르면 오늘 할 항목과 오늘 마감하는 과제를 함께 본다. **지난 계획 / 오늘 계획 / 앞으로의 계획**은 할 날 또는 시험 날을 기준으로 찾는다. 과목·종류·완료 여부·검색어를 함께 적용할 수 있다. 표의 **계획 지남**은 할 날이 지난 미완료 항목, **마감 초과**는 마감일이나 시험 날이 지난 미완료 항목을 뜻한다.
+4. 상단 **오늘 일정** 버튼은 오늘의 달력 목록을 연다. 달력의 **날짜 이동**에서 입력한 날짜로 바로 갈 수 있다. 달력의 별(★)은 과제의 실제 마감일이나 시험 날을 뜻한다.
+5. 상단 **마감 알림**의 **전체 (과목별)** 탭에서 기간 제한 없이 남은 마감 일정을 본다. **통계**에서 과목별 완료율과 최근 7일을 확인할 수 있다.
+
 ## 실행 방법
 
-**IntelliJ**: `ConsoleApp.java`(콘솔) 또는 `MainFrame.java`(Swing)를 열고 `main` 옆의 ▶ 실행.
+**IntelliJ**에서 압축을 푼 `CampusMate` 폴더를 연다. JDK를 지정하라는 메시지가 나오면 Java 17 이상으로 설정한다. 실행 설정에서 **CampusMate Swing** 또는 **CampusMate Console**을 선택한다. 소스에서 직접 실행하려면 `MainFrame.java`(Swing) 또는 `ConsoleApp.java`(콘솔)의 `main` 왼쪽 ▶를 누른다.
 
-**명령줄** (프로젝트 폴더에서):
+**Windows PowerShell**에서 실행하려면 프로젝트 폴더에서 다음을 입력한다.
 
-```bash
-javac -encoding UTF-8 -d out $(find src -name "*.java")
-java -cp out campusmate.console.ConsoleApp   # 콘솔 버전
-java -cp out campusmate.swing.MainFrame      # Swing 버전
+```powershell
+$sources = Get-ChildItem src -Recurse -Filter *.java | Select-Object -ExpandProperty FullName
+javac -encoding UTF-8 -d out $sources
+java -cp out campusmate.swing.MainFrame
 ```
+
+콘솔로 실행하려면 마지막 줄의 클래스 이름을 `campusmate.console.ConsoleApp`으로 바꾼다. 두 버전은 같은 파일을 쓰므로 한 번에 한 버전만 연다. 기존 데이터를 가져오려면 양쪽을 종료한 상태에서 기존 프로젝트의 `data` 폴더를 새 프로젝트로 복사한다.
 
 저장 파일 형식 (한 줄 = 할 일 하나, 탭으로 구분): `번호  날짜  종류  완료여부  과목  내용  마감일(과제만)`
 과목 목록은 같은 폴더의 `data/courses.txt`에 한 줄에 하나씩 저장한다. (마감일 칸이 없는 예전 파일도 읽을 수 있다.)

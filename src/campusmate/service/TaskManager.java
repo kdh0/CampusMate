@@ -62,12 +62,12 @@ public class TaskManager {
         return list;
     }
 
-    /** 그날 목록. 아직 못 끝낸 과제는 마감일에도 나온다. */
+    /** 그날 목록. 별도 마감일이 있는 과제는 할 날과 마감일에 모두 나온다. */
     public List<Task> getByDate(LocalDate date) {
         List<Task> result = new ArrayList<>();
         for (Task task : getAll()) {
             if (task.getDate().equals(date)) result.add(task);
-            else if (task.getCategory() == Category.ASSIGNMENT && !task.isDone() && date.equals(task.getDeadline())) result.add(task);
+            else if (task.getCategory() == Category.ASSIGNMENT && date.equals(task.getDeadline())) result.add(task);
         }
         return result;
     }
@@ -93,8 +93,10 @@ public class TaskManager {
 
     /** 날짜를 검사하고, 저장할 마감일을 돌려준다. (과제가 아니면 null) */
     private LocalDate checkDates(Category category, LocalDate date, LocalDate dueDate) {
+        if (category == null) throw new IllegalArgumentException("종류를 골라 주세요.");
+        if (date == null) throw new IllegalArgumentException("날짜를 입력해 주세요.");
         if (category != Category.ASSIGNMENT || dueDate == null) return null;
-        if (date != null && date.isAfter(dueDate)) throw new IllegalArgumentException("할 날이 마감일보다 늦습니다.");
+        if (date.isAfter(dueDate)) throw new IllegalArgumentException("할 날이 마감일보다 늦습니다.");
         return dueDate;
     }
 
@@ -117,29 +119,35 @@ public class TaskManager {
      * @param course   과목 ("" = 과목 없음)
      * @param category 종류
      * @param done     true = 완료, false = 미완료
-     * @param when     -1 = 지난 일, 0 = 오늘, 1 = 앞으로 일 (목록에 나오는 날 기준)
+     * @param when     -1 = 지난 일, 0 = 오늘, 1 = 앞으로 일 (할 날 또는 시험 날 기준)
      */
     public List<Task> search(String course, Category category, Boolean done, Integer when, LocalDate today) {
-        List<Task> result = new ArrayList<>();
-        for (Task task : getAll()) {
-            if (course != null && !task.getCourse().equals(course)) continue;
-            if (category != null && task.getCategory() != category) continue;
-            if (done != null && task.isDone() != done) continue;
-            if (when != null && Integer.signum(task.getDate().compareTo(today)) != when) continue;
-            result.add(task);
+        return searchKeyword("", course, category, done, when, today);
+    }
+
+    /** 검색어는 내용과 과목에서 찾고, 기간은 할 날(시험은 시험 날)을 기준으로 비교한다. */
+    public List<Task> searchKeyword(String keyword, String course, Category category, Boolean done,
+                                    Integer when, LocalDate today) {
+        List<Task> result = filterTasks(getAll(), keyword, course, category, done);
+        if (when != null) {
+            result.removeIf(task -> Integer.signum(task.getDate().compareTo(today)) != when);
         }
         return result;
     }
 
-    /** 검색어 검색 (Swing 할 일 목록 탭). 검색어는 내용 또는 과목 이름에서 찾는다. */
-    public List<Task> searchKeyword(String keyword, Category category, Boolean done) {
+    /** 달력과 같은 날짜 목록에서 검색하므로 이날 마감하는 과제도 포함된다. */
+    public List<Task> searchByDate(LocalDate date, String keyword, String course, Category category, Boolean done) {
+        return filterTasks(getByDate(date), keyword, course, category, done);
+    }
+
+    private List<Task> filterTasks(List<Task> tasks, String keyword, String course, Category category, Boolean done) {
         String word = keyword == null ? "" : keyword.trim().toLowerCase();
         List<Task> result = new ArrayList<>();
-        for (Task task : getAll()) {
-            String text = (task.getTitle() + " " + task.getCourse()).toLowerCase();
-            if (!text.contains(word)) continue;
+        for (Task task : tasks) {
+            if (course != null && !task.getCourse().equals(course)) continue;
             if (category != null && task.getCategory() != category) continue;
             if (done != null && task.isDone() != done) continue;
+            if (!word.isEmpty() && !(task.getTitle() + " " + task.getCourse()).toLowerCase().contains(word)) continue;
             result.add(task);
         }
         return result;
@@ -170,7 +178,7 @@ public class TaskManager {
     }
 
     private String checkNewCourse(String name) {
-        String value = name == null ? "" : name.trim();
+        String value = name == null ? "" : name.replaceAll("[\\t\\r\\n]", " ").trim();
         if (value.isEmpty()) throw new IllegalArgumentException("과목 이름을 입력해 주세요.");
         if (courses.contains(value)) throw new IllegalArgumentException("이미 있는 과목입니다.");
         return value;
@@ -219,21 +227,18 @@ public class TaskManager {
     }
 
     /**
-     * 날짜 입력을 해석한다. (콘솔·Swing 공통) "11/20"(월/일, 올해) 형식만 받는다. 아니면 null.
+     * 날짜 입력을 해석한다. 연도를 생략하면 기준일의 연도를 쓴다.
      */
     public static LocalDate parseDate(String text, LocalDate today) {
         String s = text.trim();
-        if (!s.matches("\\d{1,2}/\\d{1,2}")) return null;
-        String[] parts = s.split("/");
         try {
-            return LocalDate.of(today.getYear(), Integer.parseInt(parts[0]), Integer.parseInt(parts[1]));
-        } catch (DateTimeException e) { // 13/1, 11/31 같은 없는 날짜
+            if (s.matches("\\d{1,2}/\\d{1,2}")) {
+                String[] parts = s.split("/");
+                return LocalDate.of(today.getYear(), Integer.parseInt(parts[0]), Integer.parseInt(parts[1]));
+            }
+            return LocalDate.parse(s);
+        } catch (DateTimeException e) {
             return null;
         }
-    }
-
-    /** parseDate가 읽을 수 있는 "11/20" 형식으로 바꾼다. */
-    public static String formatDate(LocalDate date) {
-        return date.getMonthValue() + "/" + date.getDayOfMonth();
     }
 }

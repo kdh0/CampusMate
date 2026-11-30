@@ -59,9 +59,10 @@ public class ConsoleApp {
                     case "5" -> search();
                     case "6" -> manageCourses();
                     case "0" -> {
-                        save();
-                        System.out.println("저장하고 종료합니다.");
-                        return;
+                        if (save()) {
+                            System.out.println("저장하고 종료합니다.");
+                            return;
+                        }
                     }
                     default -> System.out.println("메뉴에 있는 번호를 입력해 주세요.");
                 }
@@ -251,11 +252,13 @@ public class ConsoleApp {
         }
     }
 
-    private void save() {
+    private boolean save() {
         try {
             store.save(manager.getAll(), manager.getCourses());
+            return true;
         } catch (IOException e) {
             System.out.println("저장 실패: " + e.getMessage());
+            return false;
         }
     }
 
@@ -307,8 +310,7 @@ public class ConsoleApp {
     private String ask(String prompt) {
         System.out.print(prompt);
         if (!in.hasNextLine()) { // 입력이 끊기면(Ctrl+D 등) 저장하고 끝낸다.
-            save();
-            System.exit(0);
+            System.exit(save() ? 0 : 1);
         }
         return in.nextLine().trim();
     }
@@ -353,7 +355,7 @@ public class ConsoleApp {
             if (value.isEmpty()) return defaultValue;
             LocalDate date = TaskManager.parseDate(value, LocalDate.now());
             if (date != null) return date;
-            System.out.println("날짜는 11/20처럼 월/일로 입력해 주세요.");
+            System.out.println("날짜는 YYYY-MM-DD 또는 월/일 형식으로 입력해 주세요.");
         }
     }
 }

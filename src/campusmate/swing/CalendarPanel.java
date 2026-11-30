@@ -13,6 +13,7 @@ import javax.swing.BorderFactory;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -44,12 +45,15 @@ public class CalendarPanel extends JPanel {
 
         JButton prev = new JButton("◀");
         JButton next = new JButton("▶");
-        prev.addActionListener(e -> { month = month.minusMonths(1); refresh(); });
-        next.addActionListener(e -> { month = month.plusMonths(1); refresh(); });
+        prev.addActionListener(e -> moveMonth(-1));
+        next.addActionListener(e -> moveMonth(1));
         JPanel top = new JPanel(); // 기본 FlowLayout (가운데 정렬)
         top.add(prev);
         top.add(monthLabel);
         top.add(next);
+        JButton jump = new JButton("날짜 이동");
+        jump.addActionListener(e -> promptForDate());
+        top.add(jump);
 
         JButton addButton = new JButton("이 날짜에 추가");
         addButton.addActionListener(e -> frame.openTaskForm(null, selected));
@@ -62,6 +66,33 @@ public class CalendarPanel extends JPanel {
         add(top, BorderLayout.NORTH);
         add(grid, BorderLayout.CENTER);
         add(side, BorderLayout.EAST);
+    }
+
+    private void moveMonth(int offset) {
+        month = month.plusMonths(offset);
+        selected = month.atDay(Math.min(selected.getDayOfMonth(), month.lengthOfMonth()));
+        refresh();
+    }
+
+    public void goToDate(LocalDate date) {
+        month = YearMonth.from(date);
+        selected = date;
+        refresh();
+    }
+
+    private void promptForDate() {
+        String input = selected.toString();
+        while (true) {
+            input = JOptionPane.showInputDialog(frame, "조회할 날짜 (YYYY-MM-DD 또는 월/일)", input);
+            if (input == null) return;
+            LocalDate date = TaskManager.parseDate(input, LocalDate.now());
+            if (date != null) {
+                goToDate(date);
+                return;
+            }
+            JOptionPane.showMessageDialog(frame, "올바른 날짜를 입력해 주세요.", "날짜 확인",
+                    JOptionPane.WARNING_MESSAGE);
+        }
     }
 
     public void refresh() {
@@ -90,7 +121,7 @@ public class CalendarPanel extends JPanel {
         String text = "<html><b>" + date.getDayOfMonth() + "</b>";
         if (!tasks.isEmpty()) text += "<br>" + done + "/" + tasks.size();
         for (Task task : tasks) {
-            if (task.getCategory().isDeadline()) {
+            if (date.equals(task.getDeadline())) {
                 text += "<br>★" + task.getCategory();
                 break;
             }
@@ -109,10 +140,14 @@ public class CalendarPanel extends JPanel {
 
     private void showDay(LocalDate date) {
         selected = date;
-        dayLabel.setText(date + " 할 일");
+        List<Task> tasks = manager.getByDate(date);
+        dayLabel.setText(date + " 할 일 · 완료 " + TaskManager.countDone(tasks) + "/" + tasks.size());
         dayList.clear();
-        for (Task task : manager.getByDate(date)) {
-            dayList.addElement((task.isDone() ? "[V] " : "[ ] ") + "[" + task.getCategory() + "] " + task.getTitle());
+        for (Task task : tasks) {
+            String course = task.getCourse().isEmpty() ? "" : task.getCourse() + " · ";
+            String deadline = date.equals(task.getDeadline()) ? "★ " : "";
+            dayList.addElement((task.isDone() ? "[V] " : "[ ] ") + deadline
+                    + "[" + task.getCategory() + "] " + course + task.getTitle());
         }
         if (dayList.isEmpty()) dayList.addElement("계획 없음");
     }

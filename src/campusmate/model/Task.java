@@ -82,7 +82,9 @@ public class Task {
 
     public String getStatus(LocalDate today) {
         if (done) return "완료";
-        return isOverdue(today) ? "지남" : "예정";
+        LocalDate deadline = getDeadline();
+        if (deadline != null && deadline.isBefore(today)) return "마감 초과";
+        return isOverdue(today) ? "계획 지남" : "예정";
     }
 
     /** 저장 파일이 탭/줄바꿈으로 칸을 나누므로, 입력값의 탭/줄바꿈은 공백으로 바꾼다. */

@@ -13,6 +13,7 @@ import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
+import javax.swing.JScrollPane;
 
 /** '통계' 탭: 왼쪽 과목별 완료율(JProgressBar) + 오른쪽 최근 7일 완료율 막대 차트. */
 public class StatsPanel extends JPanel {
@@ -37,7 +38,11 @@ public class StatsPanel extends JPanel {
 
         JPanel left = new JPanel(new BorderLayout());
         left.setBorder(BorderFactory.createTitledBorder("과목별 완료율"));
-        left.add(bars, BorderLayout.NORTH); // 위에서부터 차곡차곡
+        JPanel rows = new JPanel(new BorderLayout());
+        rows.add(bars, BorderLayout.NORTH);
+        JScrollPane scroll = new JScrollPane(rows);
+        scroll.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
+        left.add(scroll, BorderLayout.CENTER);
         chart.setBackground(Color.WHITE);
         chart.setBorder(BorderFactory.createTitledBorder("최근 " + DAYS + "일 완료율"));
 
@@ -66,6 +71,7 @@ public class StatsPanel extends JPanel {
 
         JLabel label = new JLabel(name);
         label.setPreferredSize(new Dimension(100, 22));
+        label.setToolTipText(name);
         JPanel row = new JPanel(new BorderLayout(8, 0));
         row.add(label, BorderLayout.WEST);
         row.add(bar, BorderLayout.CENTER);
